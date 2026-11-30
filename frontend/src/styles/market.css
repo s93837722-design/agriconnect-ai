@@ -85,3 +85,19 @@
 .bid-badge.lost { background: #fdecea; color: #c0392b; }
 .sold-tag { margin-left: auto; }
 .back-link.inline { margin: 0; }
+.eq-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.eq-tab { padding: 10px 20px; border-radius: 999px; border: 1px solid var(--color-border); background: #fff; font: inherit; font-weight: 600; color: var(--color-text-muted); cursor: pointer; }
+.eq-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.eq-tab.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+
+.eq-mine .field select { padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); font: inherit; background: #fff; }
+
+.book-form h3 { margin-bottom: 12px; }
+.book-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.book-grid label { display: block; font-weight: 600; margin-bottom: 4px; }
+.book-grid input { width: 100%; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); font: inherit; background: #fff; box-sizing: border-box; }
+.book-grid input:focus { outline: 2px solid var(--color-primary); border-color: transparent; }
+.book-total { margin: 14px 0; color: var(--color-text-muted); }
+.book-total strong { color: var(--color-primary); font-size: 1.3rem; }
+.book-form .form-success, .book-form .field-error { margin-top: 10px; display: block; }
+.book-actions { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }

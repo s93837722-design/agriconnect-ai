@@ -13,6 +13,8 @@ import Marketplace from "./pages/Marketplace";
 import CropDetail from "./pages/CropDetail";
 import MyCrops from "./pages/MyCrops";
 import MyBids from "./pages/MyBids";
+import Equipment from "./pages/Equipment";
+import EquipmentDetail from "./pages/EquipmentDetail";
 
 export default function App() {
   return (
@@ -24,7 +26,8 @@ export default function App() {
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/marketplace/:id" element={<CropDetail />} />
-          <Route path="/equipment" element={<ComingSoon title="Equipment Marketplace" phase="Phase 7" />} />
+          <Route path="/equipment" element={<Equipment />} />
+          <Route path="/equipment/:id" element={<EquipmentDetail />} />
           <Route path="/market-intelligence" element={<ComingSoon title="Market Intelligence" phase="Phase 9" />} />
           <Route path="/ai-assistant" element={<ComingSoon title="AI Assistant" phase="Phase 9" />} />
 
