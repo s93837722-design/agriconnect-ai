@@ -110,6 +110,7 @@ No call needed. Points are awarded for registration (farmers), completing the pr
 | Bid must be higher than the current highest bid | Raise the amount. |
 | Bid is below the minimum price | Below the farmer's minimum. |
 | This listing is not open for bidding | Sold or cancelled. |
+| Listing is no longer open | The bid was accepted or the listing was cancelled before this action. |
 | Only buyers can place bids | Logged-in user is not a buyer. |
 | Only the listing owner can accept bids | Wrong farmer. |
 | Not enough points | Redeem amount exceeds the points balance. |
