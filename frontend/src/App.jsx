@@ -4,7 +4,7 @@ import Footer from "./components/layout/Footer";
 import DashboardLayout from "./components/layout/DashboardLayout";
 import Home from "./pages/Home";
 import ComingSoon from "./pages/ComingSoon";
-import DemoLogin from "./pages/DemoLogin";
+import AuthPage from "./pages/AuthPage";
 import DashboardPlaceholder from "./pages/DashboardPlaceholder";
 
 export default function App() {
@@ -14,7 +14,7 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/auth" element={<DemoLogin />} />
+          <Route path="/auth" element={<AuthPage />} />
           <Route path="/marketplace" element={<ComingSoon title="Crop Marketplace" phase="Phase 5" />} />
           <Route path="/equipment" element={<ComingSoon title="Equipment Marketplace" phase="Phase 7" />} />
           <Route path="/market-intelligence" element={<ComingSoon title="Market Intelligence" phase="Phase 9" />} />

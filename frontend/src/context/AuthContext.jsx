@@ -29,12 +29,13 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const login = (nextUser) => saveUser(nextUser);
   const loginDemo = (role) => saveUser({ ...demoUsers[role] });
   const logout = () => saveUser(null);
   const updateUser = (changes) => saveUser({ ...user, ...changes });
 
   return (
-    <AuthContext.Provider value={{ user, loginDemo, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, login, loginDemo, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
