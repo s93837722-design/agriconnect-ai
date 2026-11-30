@@ -18,14 +18,19 @@ const EARN = [
 export default function Rewards() {
   const { user } = useAuth();
   const { t } = useLang();
-  const [points, setPoints] = useState(() => getPoints(user.id));
-  const [history, setHistory] = useState(() => getRewardHistory(user.id));
+  const [points, setPoints] = useState(0);
+  const [history, setHistory] = useState([]);
+  const load = () => {
+    getPoints(user.id).then(setPoints).catch(() => {});
+    getRewardHistory(user.id).then(setHistory).catch(() => {});
+  };
+  useEffect(() => { load(); }, [user.id]);
 
   useEffect(() => {
     // "storage" fires when ANOTHER tab earns points.
     const onStorage = () => {
-      setPoints(getPoints(user.id));
-      setHistory(getRewardHistory(user.id));
+      load();
+      
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -82,7 +87,7 @@ export default function Rewards() {
                     <strong>{t(h.key)}</strong>
                     <span>{fmtTime(h.createdAt)}</span>
                   </div>
-                  <strong className="tx-credit">+{h.points} {t("p8.rw.pts")}</strong>
+                  <strong className="tx-credit">{h.points > 0 ? "+" : ""}{h.points} {t("p8.rw.pts")}</strong>
                 </div>
               ))}
             </div>

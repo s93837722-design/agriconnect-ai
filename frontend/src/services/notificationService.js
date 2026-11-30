@@ -1,50 +1,32 @@
-// DEMO service. Member A will replace these functions with Supabase queries.
+﻿import { supabase } from "../lib/supabase";
 
-const KEY = "agriconnect_demo_notifications";
-
-function read() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    // fall through to empty list
-  }
-  return [];
+// The database stores plain text, and the pages show "key" when it has no translation.
+export async function getNotifications(userId) {
+  const { data, error } = await supabase
+    .from("notifications").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
+  if (error) throw new Error(error.message);
+  return data.map((n) => ({
+    id: n.id,
+    userId: n.user_id,
+    key: n.message ? `${n.title}: ${n.message}` : n.title,
+    params: {},
+    link: "",
+    read: n.is_read,
+    createdAt: new Date(n.created_at).getTime(),
+  }));
 }
 
-function write(list) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    // Storage unavailable; changes last only for this session.
-  }
+export async function unreadCount(userId) {
+  const { count } = await supabase
+    .from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("is_read", false);
+  return count || 0;
 }
 
-// key is a translation key; params fill the {placeholders} in that text.
-export function addNotification(userId, key, params = {}, link = "") {
-  const item = {
-    id: `nt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    userId,
-    key,
-    params,
-    link,
-    read: false,
-    createdAt: Date.now(),
-  };
-  write([item, ...read()]);
-  return item;
+export async function markAllRead(userId) {
+  await supabase.from("notifications").update({ is_read: true }).eq("user_id", userId).eq("is_read", false);
 }
 
-export function getNotifications(userId) {
-  return read()
-    .filter((n) => n.userId === userId)
-    .sort((a, b) => b.createdAt - a.createdAt);
-}
-
-export function unreadCount(userId) {
-  return getNotifications(userId).filter((n) => !n.read).length;
-}
-
-export function markAllRead(userId) {
-  write(read().map((n) => (n.userId === userId ? { ...n, read: true } : n)));
+// Notifications are now created by database functions. Kept as a no-op so the demo equipmentService still loads.
+export function addNotification() {
+  return null;
 }

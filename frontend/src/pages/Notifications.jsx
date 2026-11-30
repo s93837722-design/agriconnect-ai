@@ -12,20 +12,22 @@ const fmtTime = (ms) =>
 export default function Notifications() {
   const { user } = useAuth();
   const { t } = useLang();
-  const [items, setItems] = useState(() => getNotifications(user.id));
+  const [items, setItems] = useState([]);
+  const load = () => getNotifications(user.id).then(setItems).catch(() => {});
+  useEffect(() => { load(); }, [user.id]);
 
   useEffect(() => {
     // "storage" fires when ANOTHER tab adds a notification.
-    const onStorage = () => setItems(getNotifications(user.id));
+    const onStorage = () => load();
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [user.id]);
 
   const unread = items.filter((n) => !n.read).length;
 
-  const readAll = () => {
-    markAllRead(user.id);
-    setItems(getNotifications(user.id));
+  const readAll = async () => {
+    await markAllRead(user.id);
+    await load();
   };
 
   return (

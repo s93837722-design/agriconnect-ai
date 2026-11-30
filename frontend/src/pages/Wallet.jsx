@@ -14,26 +14,27 @@ const fmtTime = (ms) =>
 export default function Wallet() {
   const { user } = useAuth();
   const { t } = useLang();
-  const [balance, setBalance] = useState(() => getBalance(user.id));
-  const [txs, setTxs] = useState(() => getTransactions(user.id));
+  const [balance, setBalance] = useState(0);
+  const [txs, setTxs] = useState([]);
+  useEffect(() => { refresh(); }, [user.id]);
 
   const refresh = () => {
-    setBalance(getBalance(user.id));
-    setTxs(getTransactions(user.id));
+    getBalance(user.id).then(setBalance).catch(() => {});
+    getTransactions(user.id).then(setTxs).catch(() => {});
   };
 
   useEffect(() => {
     // "storage" fires when ANOTHER tab changes the wallet.
     const onStorage = () => {
-      setBalance(getBalance(user.id));
-      setTxs(getTransactions(user.id));
+      getBalance(user.id).then(setBalance).catch(() => {});
+      getTransactions(user.id).then(setTxs).catch(() => {});
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [user.id]);
 
-  const add = (amount) => {
-    addMoney(user.id, amount);
+  const add = async (amount) => {
+    try { await addMoney(user.id, amount); } catch (err) { window.alert(err.message); }
     refresh();
   };
 

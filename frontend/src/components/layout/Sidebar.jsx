@@ -33,10 +33,10 @@ export default function Sidebar() {
   const navigate = useNavigate();
   const links = user.role === "farmer" ? farmerLinks : buyerLinks;
   const otherRole = user.role === "farmer" ? "buyer" : "farmer";
-  const [unread, setUnread] = useState(() => unreadCount(user.id));
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
-    const refresh = () => setUnread(unreadCount(user.id));
+    const refresh = () => unreadCount(user.id).then(setUnread).catch(() => {});
     refresh();
     // "storage" fires when another tab changes data; the timer covers this tab.
     window.addEventListener("storage", refresh);

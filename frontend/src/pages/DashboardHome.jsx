@@ -29,8 +29,15 @@ export default function DashboardHome() {
     }
   }, [user.id, user.role]);
 
-  const balance = getBalance(user.id);
-  const points = getPoints(user.id);
+  const [balance, setBalance] = useState(0);
+  const [points, setPoints] = useState(0);
+  const [recent, setRecent] = useState([]);
+  useEffect(() => {
+    getBalance(user.id).then(setBalance).catch(() => {});
+    getPoints(user.id).then(setPoints).catch(() => {});
+    getNotifications(user.id).then((n) => setRecent(n.slice(0, 3))).catch(() => {});
+  }, [user.id]);
+  
   const level = getLevel(points).current;
 
   let stats;
@@ -56,7 +63,7 @@ export default function DashboardHome() {
   }
 
   const actions = quickActions[user.role] || [];
-  const recent = getNotifications(user.id).slice(0, 3);
+  
 
   return (
     <div>
