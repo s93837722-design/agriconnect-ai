@@ -16,6 +16,8 @@ import Equipment from "./pages/Equipment";
 import EquipmentDetail from "./pages/EquipmentDetail";
 import Wallet from "./pages/Wallet";
 import Rewards from "./pages/Rewards";
+import MarketIntelligence from "./pages/MarketIntelligence";
+import AIAssistant from "./pages/AIAssistant";
 
 export default function App() {
   return (
@@ -29,8 +31,8 @@ export default function App() {
           <Route path="/marketplace/:id" element={<CropDetail />} />
           <Route path="/equipment" element={<Equipment />} />
           <Route path="/equipment/:id" element={<EquipmentDetail />} />
-          <Route path="/market-intelligence" element={<ComingSoon title="Market Intelligence" phase="Phase 9" />} />
-          <Route path="/ai-assistant" element={<ComingSoon title="AI Assistant" phase="Phase 9" />} />
+          <Route path="/market-intelligence" element={<MarketIntelligence />} />
+          <Route path="/ai-assistant" element={<AIAssistant />} />
 
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardHome />} />

@@ -132,3 +132,34 @@
   .reward-grid { grid-template-columns: 1fr; }
 }
 .side-badge { margin-left: auto; background: #c0392b; color: #fff; font-size: 0.72rem; font-weight: 700; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; }
+.p9-page { max-width: 1100px; margin: 0 auto; padding: 32px 20px 56px; }
+.p9-note { color: var(--color-text-muted); font-size: 0.92rem; margin: 0 0 8px; }
+.p9-chips { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.p9-chip { border: 1.5px solid var(--color-primary); background: #fff; color: var(--color-primary); padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 0.95rem; font-family: inherit; cursor: pointer; }
+.p9-chip.active { background: var(--color-primary); color: #fff; }
+
+.p9-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.p9-stat span { display: block; color: var(--color-text-muted); font-size: 0.88rem; margin-bottom: 4px; }
+.p9-stat strong { font-size: 1.5rem; }
+.p9-up { color: #1b6b3a; }
+.p9-down { color: #c0392b; }
+.p9-chart { width: 100%; height: auto; display: block; margin-top: 8px; }
+.p9-advice { margin-top: 18px; border-left: 4px solid var(--color-primary); }
+.p9-advice.falling { border-left-color: #c0392b; }
+.p9-advice.steady { border-left-color: #9aa79e; }
+.p9-advice p { margin: 0; }
+.p9-all { margin-top: 24px; }
+.p9-row { cursor: pointer; }
+.p9-row strong { display: inline-flex; align-items: center; gap: 6px; }
+
+.chat-box { display: flex; flex-direction: column; margin-top: 12px; }
+.chat-log { height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px; }
+.chat-msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; line-height: 1.5; }
+.chat-msg.bot { background: #eef4ef; align-self: flex-start; }
+.chat-msg.user { background: var(--color-primary); color: #fff; align-self: flex-end; }
+.chat-bot-icon { vertical-align: -2px; margin-right: 6px; color: var(--color-primary); }
+.chat-try { margin-top: 10px; }
+.chat-try > span { color: var(--color-text-muted); font-size: 0.88rem; }
+.chat-input { display: flex; gap: 10px; margin-top: 6px; }
+.chat-input input { flex: 1; padding: 12px 14px; border: 1.5px solid #d5ddd7; border-radius: 10px; font: inherit; }
+.chat-send { background: var(--color-primary); color: #fff; border: 0; padding: 0 22px; border-radius: 10px; font-weight: 600; font-family: inherit; cursor: pointer; }
