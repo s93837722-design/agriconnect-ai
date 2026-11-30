@@ -1,84 +1,104 @@
-// DEMO service. Member A will replace these functions with Supabase queries.
-// Keep the same inputs and return shapes so no page needs to change.
+import { supabase } from "../lib/supabase";
 
-const KEY = "agriconnect_demo_crops";
 const DAY = 86400000;
+const STATUS = { open: "active", sold: "sold", cancelled: "cancelled" };
 
-function seed() {
-  const now = Date.now();
-  return [
-    { id: "seed-1", farmerId: "demo-farmer-1", farmerName: "Ramesh Gowda", crop: "Paddy", variety: "Sona Masuri", quantity: 50, basePrice: 2200, location: "Shivamogga, Karnataka", description: "Freshly harvested and well dried.", status: "active", createdAt: now - DAY, endsAt: now + 2 * DAY },
-    { id: "seed-2", farmerId: "demo-farmer-1", farmerName: "Ramesh Gowda", crop: "Arecanut", variety: "Rashi", quantity: 20, basePrice: 48000, location: "Shivamogga, Karnataka", description: "Graded arecanut, low moisture.", status: "active", createdAt: now - 2 * DAY, endsAt: now + DAY },
-    { id: "seed-3", farmerId: "seed-farmer-2", farmerName: "Lakshmi Devi", crop: "Maize", variety: "Hybrid", quantity: 80, basePrice: 1900, location: "Davanagere, Karnataka", description: "Clean maize, ready for pickup.", status: "active", createdAt: now - 3 * 3600000, endsAt: now + 3 * DAY },
-    { id: "seed-4", farmerId: "seed-farmer-3", farmerName: "Mahesh Kumar", crop: "Ragi", variety: "Local", quantity: 35, basePrice: 3400, location: "Tumakuru, Karnataka", description: "Organic ragi from a small farm.", status: "active", createdAt: now - 5 * 3600000, endsAt: now + 2 * DAY },
-    { id: "seed-5", farmerId: "seed-farmer-4", farmerName: "Savitha B", crop: "Tomato", variety: "Hybrid", quantity: 15, basePrice: 1500, location: "Kolar, Karnataka", description: "Fresh tomatoes, harvested this morning.", status: "active", createdAt: now - 3600000, endsAt: now + 12 * 3600000 },
-    { id: "seed-6", farmerId: "seed-farmer-5", farmerName: "Basavaraj H", crop: "Turmeric", variety: "Salem", quantity: 12, basePrice: 9500, location: "Chitradurga, Karnataka", description: "Sun-dried turmeric fingers.", status: "active", createdAt: now - 6 * 3600000, endsAt: now + 4 * DAY },
-  ];
+// { userId: full name } for a list of user ids.
+export async function namesFor(ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return {};
+  const { data } = await supabase.from("public_profiles").select("id, full_name").in("id", unique);
+  return Object.fromEntries((data || []).map((p) => [p.id, p.full_name]));
 }
 
-function read() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    // fall through to seed data
-  }
-  const data = seed();
-  write(data);
-  return data;
+// { listingId: quantity in kg } for a list of listing ids.
+export async function quantitiesFor(ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return {};
+  const { data } = await supabase.from("listings").select("id, quantity").in("id", unique);
+  return Object.fromEntries((data || []).map((r) => [r.id, Number(r.quantity)]));
 }
 
-function write(list) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    // Storage unavailable; changes last only for this session.
-  }
-}
-
-export function getCrops() {
-  return read().sort((a, b) => b.createdAt - a.createdAt);
-}
-
-export function getCrop(id) {
-  return read().find((c) => c.id === id) || null;
-}
-
-export function getCropsByFarmer(farmerId) {
-  return getCrops().filter((c) => c.farmerId === farmerId);
-}
-
-export function addCrop(values, farmer) {
-  const now = Date.now();
-  const crop = {
-    id: `crop-${now}`,
-    farmerId: farmer.id,
-    farmerName: farmer.name,
-    crop: values.crop,
-    variety: values.variety.trim(),
-    quantity: Number(values.quantity),
-    basePrice: Number(values.basePrice),
-    location: values.location.trim(),
-    description: values.description.trim(),
-    status: "active",
-    createdAt: now,
-    endsAt: now + 3 * DAY,
+function toCrop(r, names) {
+  const created = new Date(r.created_at).getTime();
+  return {
+    id: r.id,
+    farmerId: r.farmer_id,
+    farmerName: names[r.farmer_id] || "Farmer",
+    crop: r.crop_name,
+    variety: r.quality || "",
+    quantity: Number(r.quantity) / 100,
+    basePrice: Math.round((Number(r.min_price) * 100 / Number(r.quantity)) * 100) / 100,
+    location: r.location || "",
+    description: r.description || "",
+    imageUrl: r.image_url,
+    status: STATUS[r.status] || r.status,
+    createdAt: created,
+    endsAt: created + 30 * DAY,
   };
-  write([crop, ...read()]);
+}
+
+async function toCrops(rows) {
+  const names = await namesFor(rows.map((r) => r.farmer_id));
+  return rows.map((r) => toCrop(r, names));
+}
+
+export async function getCrops() {
+  const { data, error } = await supabase
+    .from("listings").select("*").eq("status", "open").order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return toCrops(data);
+}
+
+export async function getCrop(id) {
+  const { data, error } = await supabase.from("listings").select("*").eq("id", id).maybeSingle();
+  if (error || !data) return null;
+  const [crop] = await toCrops([data]);
+  if (crop.status === "sold") {
+    const { data: won } = await supabase
+      .from("bids").select("amount, buyer_id").eq("listing_id", id).eq("status", "accepted").maybeSingle();
+    if (won) {
+      const n = await namesFor([won.buyer_id]);
+      crop.soldTo = n[won.buyer_id] || "Buyer";
+      crop.soldPrice = Math.round((Number(won.amount) / crop.quantity) * 100) / 100;
+    }
+  }
   return crop;
 }
 
-export function deleteCrop(id, farmerId) {
-  write(read().filter((c) => !(c.id === id && c.farmerId === farmerId)));
+export async function getCropsByFarmer(farmerId) {
+  const { data, error } = await supabase
+    .from("listings").select("*").eq("farmer_id", farmerId).neq("status", "cancelled")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return toCrops(data);
 }
 
-// Called when a farmer accepts a bid. The crop leaves the marketplace.
-export function markSold(id, farmerId, bid) {
-  write(
-    read().map((c) =>
-      c.id === id && c.farmerId === farmerId
-        ? { ...c, status: "sold", soldTo: bid.buyerName, soldPrice: bid.amount }
-        : c
-    )
-  );
+export async function addCrop(values, farmer) {
+  const qtl = Number(values.quantity);
+  const total = Math.round(Number(values.basePrice) * qtl * 100) / 100;
+  const { data, error } = await supabase
+    .from("listings")
+    .insert({
+      farmer_id: farmer.id,
+      crop_name: values.crop,
+      quality: values.variety.trim() || null,
+      quantity: qtl * 100,
+      unit: "kg",
+      location: values.location.trim(),
+      min_price: total,
+      expected_price: total,
+      description: values.description.trim() || null,
+    })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  const [crop] = await toCrops([data]);
+  return crop;
+}
+
+// Listings cannot be deleted, so this cancels the listing.
+export async function deleteCrop(id) {
+  const { error } = await supabase.rpc("cancel_listing", { p_listing: id });
+  if (error) throw new Error(error.message);
 }

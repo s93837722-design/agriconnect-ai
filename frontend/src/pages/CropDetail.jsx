@@ -12,16 +12,16 @@ export default function CropDetail() {
   const { t } = useLang();
   const { user } = useAuth();
 
-  const [crop, setCrop] = useState(() => getCrop(id));
-  const [bids, setBids] = useState(() => getBidsForCrop(id));
+  const [crop, setCrop] = useState(undefined);
+  const [bids, setBids] = useState([]);
   const [, setTick] = useState(0);
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState(null); // { type: "ok" | "error", text }
 
   useEffect(() => {
     const refresh = () => {
-      setCrop(getCrop(id));
-      setBids(getBidsForCrop(id));
+      getCrop(id).then(setCrop).catch(() => {});
+      getBidsForCrop(id).then(setBids).catch(() => {});
     };
     refresh();
     // "storage" fires when ANOTHER tab changes bids or crops, so two tabs
@@ -33,6 +33,8 @@ export default function CropDetail() {
       clearInterval(timer);
     };
   }, [id]);
+
+  if (crop === undefined) return null;
 
   if (!crop) {
     return (
@@ -50,27 +52,27 @@ export default function CropDetail() {
   const left = timeLeft(crop.endsAt);
   const sold = crop.status === "sold";
   const top = bids[0] || null;
-  const minBid = getMinBid(crop);
+  const minBid = getMinBid(crop, bids);
   const isOwner = user && user.role === "farmer" && user.id === crop.farmerId;
 
-  const submitBid = (e) => {
+  const submitBid = async (e) => {
     e.preventDefault();
-    const result = placeBid(crop.id, amount, user);
+    const result = await placeBid(crop.id, amount);
     if (result.ok) {
       setAmount("");
       setMessage({ type: "ok", text: t("bd.placed") });
     } else {
-      setMessage({ type: "error", text: t(`bd.err.${result.error}`) });
+      setMessage({ type: "error", text: result.message || t(`bd.err.${result.error}`) });
     }
-    setCrop(getCrop(id));
-    setBids(getBidsForCrop(id));
+    getCrop(id).then(setCrop).catch(() => {});
+    getBidsForCrop(id).then(setBids).catch(() => {});
   };
 
-  const accept = (bidId) => {
+  const accept = async (bidId) => {
     if (!window.confirm(t("bd.acceptConfirm"))) return;
-    acceptBid(bidId, user.id);
-    setCrop(getCrop(id));
-    setBids(getBidsForCrop(id));
+    try { await acceptBid(bidId); } catch (err) { window.alert(err.message); }
+    getCrop(id).then(setCrop).catch(() => {});
+    getBidsForCrop(id).then(setBids).catch(() => {});
   };
 
   const fmtTime = (ms) =>

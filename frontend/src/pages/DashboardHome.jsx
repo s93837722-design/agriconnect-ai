@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Sprout, Gavel, IndianRupee, Gift, ShoppingBag, Wallet, Trophy, ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -17,14 +18,25 @@ export default function DashboardHome() {
   const { user } = useAuth();
   const { t } = useLang();
 
+  const [crops, setCrops] = useState([]);
+  const [bids, setBids] = useState([]);
+  useEffect(() => {
+    if (user.role === "farmer") {
+      getCropsByFarmer(user.id).then(setCrops).catch(() => {});
+      getBidsForFarmer(user.id).then(setBids).catch(() => {});
+    } else {
+      getBidsByBuyer(user.id).then(setBids).catch(() => {});
+    }
+  }, [user.id, user.role]);
+
   const balance = getBalance(user.id);
   const points = getPoints(user.id);
   const level = getLevel(points).current;
 
   let stats;
   if (user.role === "farmer") {
-    const crops = getCropsByFarmer(user.id);
-    const bids = getBidsForFarmer(user.id);
+    
+    
     stats = [
       { key: "p8.ds.listings", icon: Sprout, value: crops.filter((c) => c.status === "active").length },
       { key: "p8.ds.bidsReceived", icon: Gavel, value: bids.filter((b) => b.status === "active").length },
@@ -33,7 +45,7 @@ export default function DashboardHome() {
       { key: "p8.ds.points", icon: Gift, value: points },
     ];
   } else {
-    const bids = getBidsByBuyer(user.id);
+    
     stats = [
       { key: "p8.ds.activeBids", icon: Gavel, value: bids.filter((b) => b.status === "active").length },
       { key: "p8.ds.won", icon: Trophy, value: bids.filter((b) => b.status === "accepted").length },

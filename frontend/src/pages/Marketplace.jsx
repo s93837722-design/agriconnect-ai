@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useLang } from "../context/LanguageContext";
 import { getCrops } from "../services/cropService";
@@ -7,7 +7,8 @@ import CropCard from "../components/common/CropCard";
 
 export default function Marketplace() {
   const { t } = useLang();
-  const [crops] = useState(() => getCrops());
+  const [crops, setCrops] = useState([]);
+  useEffect(() => { getCrops().then(setCrops).catch(() => {}); }, []);
   const [query, setQuery] = useState("");
   const [cropFilter, setCropFilter] = useState("");
   const [sort, setSort] = useState("newest");

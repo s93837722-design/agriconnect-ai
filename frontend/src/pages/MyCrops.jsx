@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLang } from "../context/LanguageContext";
@@ -27,7 +27,9 @@ function FarmerCrops({ user, t }) {
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState({});
   const [listed, setListed] = useState(false);
-  const [mine, setMine] = useState(() => getCropsByFarmer(user.id));
+  const [mine, setMine] = useState([]);
+  const reload = () => getCropsByFarmer(user.id).then(setMine).catch(() => {});
+  useEffect(() => { reload(); }, []);
 
   const set = (field) => (e) => {
     setValues((v) => ({ ...v, [field]: e.target.value }));
@@ -44,21 +46,21 @@ function FarmerCrops({ user, t }) {
     return er;
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const er = validate();
     setErrors(er);
     if (Object.keys(er).length) return;
-    addCrop(values, user);
-    setMine(getCropsByFarmer(user.id));
+    try { await addCrop(values, user); } catch (err) { setErrors({ crop: err.message }); return; }
+    await reload();
     setValues(empty);
     setListed(true);
   };
 
-  const remove = (id) => {
+  const remove = async (id) => {
     if (!window.confirm(t("mc.confirm"))) return;
-    deleteCrop(id, user.id);
-    setMine(getCropsByFarmer(user.id));
+    try { await deleteCrop(id, user.id); } catch (err) { window.alert(err.message); }
+    await reload();
   };
 
   return (
