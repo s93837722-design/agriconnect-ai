@@ -3,3 +3,5 @@ python-dotenv>=1.0.0
 fastapi
 uvicorn
 pandas
+
+google-genai
