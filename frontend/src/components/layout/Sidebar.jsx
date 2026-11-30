@@ -3,28 +3,30 @@ import {
   LayoutDashboard, Sprout, Gavel, Wallet, Gift, Bell, UserRound, LogOut, Repeat,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useLang } from "../../context/LanguageContext";
 
 const farmerLinks = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/my-crops", label: "My Crops", icon: Sprout },
-  { to: "/my-bids", label: "My Bids", icon: Gavel },
-  { to: "/wallet", label: "Wallet", icon: Wallet },
-  { to: "/rewards", label: "Rewards", icon: Gift },
-  { to: "/notifications", label: "Notifications", icon: Bell },
-  { to: "/profile", label: "Profile", icon: UserRound },
+  { to: "/dashboard", key: "side.dashboard", icon: LayoutDashboard },
+  { to: "/my-crops", key: "side.myCrops", icon: Sprout },
+  { to: "/my-bids", key: "side.myBids", icon: Gavel },
+  { to: "/wallet", key: "side.wallet", icon: Wallet },
+  { to: "/rewards", key: "side.rewards", icon: Gift },
+  { to: "/notifications", key: "side.notifications", icon: Bell },
+  { to: "/profile", key: "side.profile", icon: UserRound },
 ];
 
 const buyerLinks = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/my-crops", label: "Purchased Crops", icon: Sprout },
-  { to: "/my-bids", label: "My Bids", icon: Gavel },
-  { to: "/wallet", label: "Wallet", icon: Wallet },
-  { to: "/notifications", label: "Notifications", icon: Bell },
-  { to: "/profile", label: "Profile", icon: UserRound },
+  { to: "/dashboard", key: "side.dashboard", icon: LayoutDashboard },
+  { to: "/my-crops", key: "side.purchased", icon: Sprout },
+  { to: "/my-bids", key: "side.myBids", icon: Gavel },
+  { to: "/wallet", key: "side.wallet", icon: Wallet },
+  { to: "/notifications", key: "side.notifications", icon: Bell },
+  { to: "/profile", key: "side.profile", icon: UserRound },
 ];
 
 export default function Sidebar() {
   const { user, loginDemo, logout } = useAuth();
+  const { t } = useLang();
   const navigate = useNavigate();
   const links = user.role === "farmer" ? farmerLinks : buyerLinks;
   const otherRole = user.role === "farmer" ? "buyer" : "farmer";
@@ -40,29 +42,30 @@ export default function Sidebar() {
         <div className="avatar">{user.name.charAt(0)}</div>
         <div>
           <strong>{user.name}</strong>
-          <span className="role-badge">{user.role}</span>
+          <span className="role-badge">{t(`role.${user.role}`)}</span>
         </div>
       </div>
 
       <nav className="sidebar-nav">
-        {links.map(({ to, label, icon: Icon }) => (
+        {links.map(({ to, key, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             end={to === "/dashboard"}
             className={({ isActive }) => `side-link ${isActive ? "active" : ""}`}
           >
-            <Icon size={19} /> <span>{label}</span>
+            <Icon size={19} /> <span>{t(key)}</span>
           </NavLink>
         ))}
       </nav>
 
       <div className="sidebar-foot">
         <button className="side-link" onClick={() => loginDemo(otherRole)}>
-          <Repeat size={19} /> <span>Switch to {otherRole} demo</span>
+          <Repeat size={19} />
+          <span>{t(otherRole === "buyer" ? "side.switchBuyer" : "side.switchFarmer")}</span>
         </button>
         <button className="side-link" onClick={handleLogout}>
-          <LogOut size={19} /> <span>Logout</span>
+          <LogOut size={19} /> <span>{t("side.logout")}</span>
         </button>
       </div>
     </aside>
