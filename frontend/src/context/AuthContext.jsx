@@ -1,10 +1,11 @@
-import { createContext, useContext, useState } from "react";
-import { demoUsers } from "../data/demoUsers";
+﻿import { createContext, useContext, useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+import { getCurrentUser, demoLogin, signOut } from "../services/authService";
 
-// DEMO AUTH ONLY. This stores a fake user in the browser so we can build the UI.
-// It is NOT secure. In a later phase this will be replaced by Supabase Auth.
+// The user is cached in the browser for a fast first paint,
+// then checked against the real Supabase session on load.
 
-const STORAGE_KEY = "agriconnect_demo_user";
+const STORAGE_KEY = "agriconnect_user";
 const AuthContext = createContext(null);
 
 function readStoredUser() {
@@ -16,22 +17,53 @@ function readStoredUser() {
   }
 }
 
+function writeStoredUser(user) {
+  try {
+    if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage can be unavailable; the app still works for this session.
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readStoredUser);
 
+  useEffect(() => {
+    let active = true;
+
+    getCurrentUser()
+      .then((fresh) => {
+        if (!active) return;
+        setUser(fresh);
+        writeStoredUser(fresh);
+      })
+      .catch(() => {});
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT" && active) {
+        setUser(null);
+        writeStoredUser(null);
+      }
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
   const saveUser = (nextUser) => {
     setUser(nextUser);
-    try {
-      if (nextUser) localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
-      else localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Storage can be unavailable; the app still works for this session.
-    }
+    writeStoredUser(nextUser);
   };
 
   const login = (nextUser) => saveUser(nextUser);
-  const loginDemo = (role) => saveUser({ ...demoUsers[role] });
-  const logout = () => saveUser(null);
+  const loginDemo = async (role) => saveUser(await demoLogin(role));
+  const logout = async () => {
+    await signOut();
+    saveUser(null);
+  };
   const updateUser = (changes) => saveUser({ ...user, ...changes });
 
   return (

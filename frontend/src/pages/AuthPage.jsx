@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Tractor, Store } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -64,9 +64,14 @@ export default function AuthPage() {
     }
   };
 
-  const demo = (role) => {
-    loginDemo(role);
-    navigate("/dashboard");
+  const demo = async (role) => {
+    setFormError("");
+    try {
+      await loginDemo(role);
+      navigate("/dashboard");
+    } catch (err) {
+      setFormError(err.message);
+    }
   };
 
   const f = (name) => ({ name, value: values[name], onChange: set(name), error: errors[name] });
