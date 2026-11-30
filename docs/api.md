@@ -12,7 +12,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
 Get `SUPABASE_URL` and `SUPABASE_ANON_KEY` from Supabase, Project Settings, API. Never put the `service_role` key in frontend code.
 
-## 2. Demo logins (password: `Demo@1234`)
+## 2. Demo logins (password: Test@1234)
 
 | Role   | Email                          |
 |--------|--------------------------------|
@@ -110,6 +110,7 @@ No call needed. Points are awarded for registration (farmers), completing the pr
 | Bid must be higher than the current highest bid | Raise the amount. |
 | Bid is below the minimum price | Below the farmer's minimum. |
 | This listing is not open for bidding | Sold or cancelled. |
+| Listing is no longer open | The bid was accepted or the listing was cancelled before this action. |
 | Only buyers can place bids | Logged-in user is not a buyer. |
 | Only the listing owner can accept bids | Wrong farmer. |
 | Not enough points | Redeem amount exceeds the points balance. |
@@ -118,3 +119,15 @@ No call needed. Points are awarded for registration (farmers), completing the pr
 ## 8. For Member C (AI services)
 
 `wallet_credit_verified(p_user, p_amount, p_payment_id)` is backend-only. It can be called only with the `service_role` key from the Python server, after verifying a real payment. Never call it from the browser. A payment id can be credited only once.
+
+## 9. Uploading crop photos
+
+Photos go in the `crop-images` storage bucket. The file path must start with the logged-in
+user's id, or the upload is rejected. Only JPG, PNG or WebP files up to 5 MB are accepted.
+
+```js
+const path = `${user.id}/${Date.now()}-${file.name}`
+const { error } = await supabase.storage.from('crop-images').upload(path, file)
+const { data } = supabase.storage.from('crop-images').getPublicUrl(path)
+// save data.publicUrl into listings.image_url
+```
