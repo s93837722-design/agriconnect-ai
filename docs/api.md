@@ -119,3 +119,15 @@ No call needed. Points are awarded for registration (farmers), completing the pr
 ## 8. For Member C (AI services)
 
 `wallet_credit_verified(p_user, p_amount, p_payment_id)` is backend-only. It can be called only with the `service_role` key from the Python server, after verifying a real payment. Never call it from the browser. A payment id can be credited only once.
+
+## 9. Uploading crop photos
+
+Photos go in the `crop-images` storage bucket. The file path must start with the logged-in
+user's id, or the upload is rejected. Only JPG, PNG or WebP files up to 5 MB are accepted.
+
+```js
+const path = `${user.id}/${Date.now()}-${file.name}`
+const { error } = await supabase.storage.from('crop-images').upload(path, file)
+const { data } = supabase.storage.from('crop-images').getPublicUrl(path)
+// save data.publicUrl into listings.image_url
+```
