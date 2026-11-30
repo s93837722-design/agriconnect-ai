@@ -13,6 +13,8 @@ MODEL_PATH = BASE_DIR.parent / "ml" / "agri_price_model.pkl"
 
 # Create API
 app = FastAPI(title="AgriConnect AI API")
+from agent import router as agent_router
+app.include_router(agent_router)
 
 
 # Allow frontend to connect during development
