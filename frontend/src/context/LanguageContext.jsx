@@ -1,16 +1,17 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { translations, codeFromName } from "../i18n/translations";
 import { phase4 } from "../i18n/phase4";
+import { phase5 } from "../i18n/phase5";
 import { useAuth } from "./AuthContext";
 
 const KEY = "agriconnect_lang";
 const LanguageContext = createContext(null);
 
-// Combine the base translations with the Phase 4 ones.
+// Combine the base translations with each phase's translations.
 const dictionary = Object.fromEntries(
   Object.keys(translations).map((code) => [
     code,
-    { ...translations[code], ...(phase4[code] || {}) },
+    { ...translations[code], ...(phase4[code] || {}), ...(phase5[code] || {}) },
   ])
 );
 
