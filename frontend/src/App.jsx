@@ -6,6 +6,9 @@ import Home from "./pages/Home";
 import ComingSoon from "./pages/ComingSoon";
 import AuthPage from "./pages/AuthPage";
 import DashboardPlaceholder from "./pages/DashboardPlaceholder";
+import DashboardHome from "./pages/DashboardHome";
+import Notifications from "./pages/Notifications";
+import Profile from "./pages/Profile";
 
 export default function App() {
   return (
@@ -21,13 +24,13 @@ export default function App() {
           <Route path="/ai-assistant" element={<ComingSoon title="AI Assistant" phase="Phase 9" />} />
 
           <Route element={<DashboardLayout />}>
-            <Route path="/dashboard" element={<DashboardPlaceholder title="Dashboard" phase="Phase 4" />} />
+            <Route path="/dashboard" element={<DashboardHome />} />
             <Route path="/my-crops" element={<DashboardPlaceholder title="My Crops" phase="Phase 5" />} />
             <Route path="/my-bids" element={<DashboardPlaceholder title="My Bids" phase="Phase 6" />} />
             <Route path="/wallet" element={<DashboardPlaceholder title="Wallet" phase="Phase 8" />} />
             <Route path="/rewards" element={<DashboardPlaceholder title="Rewards" phase="Phase 8" />} />
-            <Route path="/notifications" element={<DashboardPlaceholder title="Notifications" phase="Phase 4" />} />
-            <Route path="/profile" element={<DashboardPlaceholder title="Profile" phase="Phase 4" />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/profile" element={<Profile />} />
           </Route>
 
           <Route path="*" element={<ComingSoon title="Page not found" phase="" />} />

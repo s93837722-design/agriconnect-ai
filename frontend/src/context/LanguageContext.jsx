@@ -1,14 +1,23 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { translations, codeFromName } from "../i18n/translations";
+import { phase4 } from "../i18n/phase4";
 import { useAuth } from "./AuthContext";
 
 const KEY = "agriconnect_lang";
 const LanguageContext = createContext(null);
 
+// Combine the base translations with the Phase 4 ones.
+const dictionary = Object.fromEntries(
+  Object.keys(translations).map((code) => [
+    code,
+    { ...translations[code], ...(phase4[code] || {}) },
+  ])
+);
+
 function readLang() {
   try {
     const saved = localStorage.getItem(KEY);
-    return translations[saved] ? saved : "en";
+    return dictionary[saved] ? saved : "en";
   } catch {
     return "en";
   }
@@ -33,7 +42,7 @@ export function LanguageProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  const t = (key) => translations[lang]?.[key] ?? translations.en[key] ?? key;
+  const t = (key) => dictionary[lang]?.[key] ?? dictionary.en[key] ?? key;
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, t }}>
