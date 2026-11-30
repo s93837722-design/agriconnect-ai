@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Clock, Sprout, Gavel } from "lucide-react";
 import { useLang } from "../../context/LanguageContext";
@@ -8,7 +9,8 @@ export default function CropCard({ crop }) {
   const { t } = useLang();
   const name = t(`crop.${crop.crop}`) === `crop.${crop.crop}` ? crop.crop : t(`crop.${crop.crop}`);
   const left = timeLeft(crop.endsAt);
-  const top = getHighestBid(crop.id);
+  const [top, setTop] = useState(null);
+  useEffect(() => { getHighestBid(crop.id).then(setTop).catch(() => {}); }, [crop.id]);
 
   return (
     <div className="card crop-card">
