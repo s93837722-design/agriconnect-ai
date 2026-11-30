@@ -1,0 +1,50 @@
+:root {
+  --color-primary: #1b6b45;
+  --color-primary-dark: #0f4a2e;
+  --color-primary-deep: #0a3321;
+  --color-secondary: #2f9e65;
+  --color-accent: #f2b84b;
+  --color-accent-dark: #d9a031;
+
+  --color-bg: #f5f8f2;
+  --color-cream: #faf6ea;
+  --color-surface: #ffffff;
+  --color-border: #e2e9de;
+
+  --color-text: #1e2d24;
+  --color-text-muted: #5d6f63;
+  --color-text-light: #8a9a8f;
+  --color-on-primary: #ffffff;
+
+  --color-success: #2f9e65;
+  --color-danger: #d64545;
+  --color-warning: #f2b84b;
+  --color-info: #3b82c4;
+
+  --font-heading: "Poppins", "Segoe UI", sans-serif;
+  --font-body: "Inter", "Segoe UI", sans-serif;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 999px;
+
+  --shadow-sm: 0 1px 3px rgba(30, 45, 36, 0.08);
+  --shadow-md: 0 6px 20px rgba(30, 45, 36, 0.08);
+  --shadow-lg: 0 16px 40px rgba(30, 45, 36, 0.12);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --space-9: 100px;
+
+  --container-width: 1200px;
+  --navbar-height: 72px;
+  --transition: 0.25s ease;
+}
