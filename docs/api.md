@@ -12,7 +12,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
 Get `SUPABASE_URL` and `SUPABASE_ANON_KEY` from Supabase, Project Settings, API. Never put the `service_role` key in frontend code.
 
-## 2. Demo logins (password: `Demo@1234`)
+## 2. Demo logins (password: Test@1234)
 
 | Role   | Email                          |
 |--------|--------------------------------|
