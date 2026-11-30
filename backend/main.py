@@ -41,6 +41,22 @@ def home():
     }
 
 
+SUPPORTED_CROPS = sorted(crop_prices["commodity"].unique())
+
+
+@app.get("/commodities")
+def commodities():
+    return {"commodities": SUPPORTED_CROPS}
+
+
+@app.get("/markets")
+def markets(commodity: str | None = None):
+    df = market_prices
+    if commodity:
+        df = df[df["commodity"].str.lower() == commodity.strip().lower()]
+    return {"markets": sorted(df["market"].unique())}
+
+
 @app.get("/forecast")
 def forecast(commodity: str, market: str):
     commodity = commodity.strip()
@@ -52,7 +68,17 @@ def forecast(commodity: str, market: str):
             detail="Commodity and market are required"
         )
 
-    # Find crop-market average
+    crop_match = crop_prices[
+        crop_prices["commodity"].str.lower() == commodity.lower()
+    ]
+
+    if crop_match.empty:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No price data for '{commodity}'. "
+                   f"Supported crops: {', '.join(SUPPORTED_CROPS)}"
+        )
+
     market_match = market_prices[
         (market_prices["commodity"].str.lower() == commodity.lower())
         &
@@ -60,27 +86,11 @@ def forecast(commodity: str, market: str):
     ]
 
     if not market_match.empty:
-        predicted_price = float(
-            market_match.iloc[0]["modal_price"]
-        )
+        predicted_price = float(market_match.iloc[0]["modal_price"])
         method = "crop_market_average"
-
     else:
-        # Find crop average
-        crop_match = crop_prices[
-            crop_prices["commodity"].str.lower()
-            == commodity.lower()
-        ]
-
-        if not crop_match.empty:
-            predicted_price = float(
-                crop_match.iloc[0]["modal_price"]
-            )
-            method = "crop_average"
-
-        else:
-            predicted_price = overall_average
-            method = "overall_average"
+        predicted_price = float(crop_match.iloc[0]["modal_price"])
+        method = "crop_average"
 
     return {
         "commodity": commodity,
