@@ -6,3 +6,5 @@ __pycache__/
 venv/
 .venv/
 .DS_Store
+
+ml/cleaned_prices.csv
