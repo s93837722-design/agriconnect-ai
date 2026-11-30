@@ -5,7 +5,6 @@ import DashboardLayout from "./components/layout/DashboardLayout";
 import Home from "./pages/Home";
 import ComingSoon from "./pages/ComingSoon";
 import AuthPage from "./pages/AuthPage";
-import DashboardPlaceholder from "./pages/DashboardPlaceholder";
 import DashboardHome from "./pages/DashboardHome";
 import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
@@ -15,6 +14,8 @@ import MyCrops from "./pages/MyCrops";
 import MyBids from "./pages/MyBids";
 import Equipment from "./pages/Equipment";
 import EquipmentDetail from "./pages/EquipmentDetail";
+import Wallet from "./pages/Wallet";
+import Rewards from "./pages/Rewards";
 
 export default function App() {
   return (
@@ -35,8 +36,8 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardHome />} />
             <Route path="/my-crops" element={<MyCrops />} />
             <Route path="/my-bids" element={<MyBids />} />
-            <Route path="/wallet" element={<DashboardPlaceholder title="Wallet" phase="Phase 8" />} />
-            <Route path="/rewards" element={<DashboardPlaceholder title="Rewards" phase="Phase 8" />} />
+            <Route path="/wallet" element={<Wallet />} />
+            <Route path="/rewards" element={<Rewards />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/profile" element={<Profile />} />
           </Route>

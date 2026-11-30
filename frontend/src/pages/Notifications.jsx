@@ -1,53 +1,58 @@
-import { useState } from "react";
-import { BellRing, CheckCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Bell } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLang } from "../context/LanguageContext";
-import { demoNotifications } from "../data/demoData";
+import { getNotifications, markAllRead } from "../services/notificationService";
+import { renderMessage } from "../utils/message";
+
+const fmtTime = (ms) =>
+  new Date(ms).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function Notifications() {
   const { user } = useAuth();
   const { t } = useLang();
-  const [items, setItems] = useState(() =>
-    demoNotifications.filter((n) => n.role === user.role)
-  );
+  const [items, setItems] = useState(() => getNotifications(user.id));
 
-  const markRead = (id) =>
-    setItems((list) => list.map((n) => (n.id === id ? { ...n, read: true } : n)));
-  const markAll = () => setItems((list) => list.map((n) => ({ ...n, read: true })));
+  useEffect(() => {
+    // "storage" fires when ANOTHER tab adds a notification.
+    const onStorage = () => setItems(getNotifications(user.id));
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [user.id]);
+
   const unread = items.filter((n) => !n.read).length;
+
+  const readAll = () => {
+    markAllRead(user.id);
+    setItems(getNotifications(user.id));
+  };
 
   return (
     <div>
-      <h1 className="dash-title">{t("side.notifications")}</h1>
-      <p className="dash-sub">
-        {t("notif.sub")} <span className="sample-badge">{t("common.sample")}</span>
-      </p>
+      <h1 className="dash-title">{t("p8.nf.title")}</h1>
+      <p className="dash-sub">{t("p8.nf.sub")}</p>
 
-      <div className="notif-toolbar">
-        <button className="btn btn-outline-dark" onClick={markAll} disabled={unread === 0}>
-          <CheckCheck size={17} /> {t("notif.markAll")}
+      {unread > 0 && (
+        <button className="btn btn-outline-dark notif-readall" onClick={readAll}>
+          {t("p8.nf.markRead")} ({unread})
         </button>
-      </div>
+      )}
 
       {items.length === 0 ? (
-        <div className="card panel">{t("notif.empty")}</div>
+        <div className="card panel">{t("p8.nf.none")}</div>
       ) : (
-        <div className="notif-list">
+        <div className="mine-list">
           {items.map((n) => (
-            <button
-              key={n.id}
-              className={`card notif-item ${n.read ? "" : "unread"}`}
-              onClick={() => markRead(n.id)}
-            >
-              <div className="notif-icon"><BellRing size={20} /></div>
-              <div className="notif-text">
-                <strong>
-                  {t(n.titleKey)} {!n.read && <span className="new-badge">{t("notif.new")}</span>}
-                </strong>
-                <p>{t(n.bodyKey)}</p>
-                <small>{t(n.timeKey)}</small>
+            <div className={`card mine-item notif-item ${n.read ? "" : "unread"}`} key={n.id}>
+              <div className="notif-icon"><Bell size={18} /></div>
+              <div className="notif-body">
+                <strong>{renderMessage(t, n.key, n.params)}</strong>
+                <span>{fmtTime(n.createdAt)}</span>
+                {n.link && <Link to={n.link} className="back-link inline">{t("p8.nf.open")}</Link>}
               </div>
-            </button>
+              {!n.read && <span className="bid-badge outbid">{t("p8.nf.new")}</span>}
+            </div>
           ))}
         </div>
       )}

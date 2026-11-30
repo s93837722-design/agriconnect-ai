@@ -1,6 +1,10 @@
 // DEMO service. Member A will replace these functions with Supabase queries.
 // Keep the same inputs and return shapes so no page needs to change.
 
+import { addNotification } from "./notificationService";
+import { transfer } from "./walletService";
+import { POINTS, addPoints } from "./rewardService";
+
 const EQ_KEY = "agriconnect_demo_equipment";
 const BK_KEY = "agriconnect_demo_bookings";
 const DAY = 86400000;
@@ -162,12 +166,15 @@ export function requestBooking(equipmentId, startDate, days, renter) {
     createdAt: now,
   };
   writeList(BK_KEY, [booking, ...readBookings()]);
+
+  addNotification(item.ownerId, "p8.nt.bookReq", { name: renter.name, equipment: item.type }, `/equipment/${item.id}`);
+  addPoints(renter.id, POINTS.booking, "p8.rw.booking");
   return { ok: true, booking };
 }
 
 // Owner accepts or declines a pending booking. Accepting also declines any
-// other pending requests that overlap the same dates.
-// Returns { ok: true } or { ok: false, error }.
+// other pending requests that overlap the same dates, and the renter pays
+// the owner. Returns { ok: true } or { ok: false, error }.
 export function respondBooking(bookingId, ownerId, accept) {
   const all = readBookings();
   const b = all.find((x) => x.id === bookingId);
@@ -177,8 +184,11 @@ export function respondBooking(bookingId, ownerId, accept) {
     return { ok: false, error: "notFound" };
   }
 
+  const link = `/equipment/${item.id}`;
+
   if (!accept) {
     writeList(BK_KEY, all.map((x) => (x.id === bookingId ? { ...x, status: "declined" } : x)));
+    addNotification(b.renterId, "p8.nt.bookDeclined", { equipment: item.type }, link);
     return { ok: true };
   }
 
@@ -187,15 +197,22 @@ export function respondBooking(bookingId, ownerId, accept) {
   );
   if (clash) return { ok: false, error: "busy" };
 
+  const bumped = all.filter(
+    (x) => x.id !== b.id && x.equipmentId === b.equipmentId && x.status === "pending" && overlaps(x, b)
+  );
+
   writeList(
     BK_KEY,
     all.map((x) => {
       if (x.id === bookingId) return { ...x, status: "accepted" };
-      if (x.equipmentId === b.equipmentId && x.status === "pending" && overlaps(x, b)) {
-        return { ...x, status: "declined" };
-      }
+      if (bumped.some((y) => y.id === x.id)) return { ...x, status: "declined" };
       return x;
     })
   );
+
+  addNotification(b.renterId, "p8.nt.bookAccepted", { equipment: item.type }, link);
+  bumped.forEach((x) => addNotification(x.renterId, "p8.nt.bookDeclined", { equipment: item.type }, link));
+  transfer(b.renterId, ownerId, b.total, "p8.tx.rentPaid", "p8.tx.rentReceived", { equipment: item.type });
+  addPoints(ownerId, POINTS.rental, "p8.rw.rental");
   return { ok: true };
 }

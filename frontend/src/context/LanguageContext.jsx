@@ -4,6 +4,7 @@ import { phase4 } from "../i18n/phase4";
 import { phase5 } from "../i18n/phase5";
 import { phase6 } from "../i18n/phase6";
 import { phase7 } from "../i18n/phase7";
+import { phase8 } from "../i18n/phase8";
 import { useAuth } from "./AuthContext";
 
 const KEY = "agriconnect_lang";
@@ -19,6 +20,7 @@ const dictionary = Object.fromEntries(
       ...(phase5[code] || {}),
       ...(phase6[code] || {}),
       ...(phase7[code] || {}),
+      ...(phase8[code] || {}),
     },
   ])
 );

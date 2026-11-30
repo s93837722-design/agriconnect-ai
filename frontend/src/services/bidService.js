@@ -2,6 +2,9 @@
 // Keep the same inputs and return shapes so no page needs to change.
 
 import { getCrop, getCropsByFarmer, markSold } from "./cropService";
+import { addNotification } from "./notificationService";
+import { transfer } from "./walletService";
+import { POINTS, addPoints } from "./rewardService";
 import { timeLeft } from "../utils/format";
 
 const KEY = "agriconnect_demo_bids";
@@ -78,6 +81,8 @@ export function placeBid(cropId, amount, buyer) {
   if (!(value > 0)) return { ok: false, error: "invalid" };
   if (value < getMinBid(crop)) return { ok: false, error: "low" };
 
+  const previousTop = getHighestBid(cropId);
+
   const now = Date.now();
   const bid = {
     id: `bid-${now}`,
@@ -89,11 +94,20 @@ export function placeBid(cropId, amount, buyer) {
     createdAt: now,
   };
   write([bid, ...read()]);
+
+  const link = `/marketplace/${cropId}`;
+  addNotification(crop.farmerId, "p8.nt.newBid", { amount: value, crop: crop.crop }, link);
+  if (previousTop && previousTop.buyerId !== buyer.id) {
+    addNotification(previousTop.buyerId, "p8.nt.outbid", { amount: value, crop: crop.crop }, link);
+  }
+  addPoints(buyer.id, POINTS.bid, "p8.rw.bid");
+
   return { ok: true, bid };
 }
 
 // Farmer accepts one bid: it wins, all other bids on that crop lose,
-// and the crop is marked sold. Returns true on success.
+// the crop is marked sold and the buyer pays the farmer (price x quantity).
+// Returns true on success.
 export function acceptBid(bidId, farmerId) {
   const all = read();
   const bid = all.find((b) => b.id === bidId);
@@ -108,5 +122,17 @@ export function acceptBid(bidId, farmerId) {
     })
   );
   markSold(crop.id, farmerId, bid);
+
+  const link = `/marketplace/${crop.id}`;
+  addNotification(bid.buyerId, "p8.nt.won", { amount: bid.amount, crop: crop.crop }, link);
+  const losers = [
+    ...new Set(all.filter((b) => b.cropId === bid.cropId && b.buyerId !== bid.buyerId).map((b) => b.buyerId)),
+  ];
+  losers.forEach((id) => addNotification(id, "p8.nt.lost", { crop: crop.crop }, link));
+  addNotification(farmerId, "p8.nt.sold", { amount: bid.amount, crop: crop.crop, name: bid.buyerName }, link);
+
+  transfer(bid.buyerId, farmerId, bid.amount * crop.quantity, "p8.tx.purchase", "p8.tx.saleCredit", { crop: crop.crop });
+  addPoints(bid.buyerId, POINTS.purchase, "p8.rw.purchase");
+  addPoints(farmerId, POINTS.sale, "p8.rw.sale");
   return true;
 }
