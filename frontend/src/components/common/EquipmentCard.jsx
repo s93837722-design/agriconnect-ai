@@ -1,7 +1,6 @@
-import { Link } from "react-router-dom";
-import { MapPin, Tractor, User } from "lucide-react";
+﻿import { Link } from "react-router-dom";
+import { Tractor, Package, Tag } from "lucide-react";
 import { useLang } from "../../context/LanguageContext";
-import { typeLabel } from "../../data/equipmentOptions";
 import { formatINR } from "../../utils/format";
 
 export default function EquipmentCard({ item }) {
@@ -12,19 +11,19 @@ export default function EquipmentCard({ item }) {
       <div className="crop-top">
         <div className="crop-icon"><Tractor size={24} /></div>
         <div>
-          <h3>{typeLabel(t, item.type)}</h3>
-          {item.model && <span className="crop-variety">{item.model}</span>}
+          <h3>{item.name}</h3>
+          <span className="crop-variety">{item.category}</span>
         </div>
       </div>
 
       <div className="crop-price">
-        {formatINR(item.pricePerDay)} <small>{t("eq.perDay")}</small>
+        {formatINR(item.finalPrice)}{" "}
+        {item.discountPercent > 0 && <small><s>{formatINR(item.price)}</s> -{item.discountPercent}%</small>}
       </div>
 
       <ul className="crop-meta">
-        <li><MapPin size={14} /> {item.location}</li>
-        <li><User size={14} /> {t("eq.owner")}: {item.ownerName}</li>
-        <li className="top-bid">{t("eq.available")}</li>
+        <li><Package size={14} /> {item.stock > 0 ? `${item.stock} in stock` : "Out of stock"}</li>
+        {item.sponsor && <li><Tag size={14} /> {item.sponsor}</li>}
       </ul>
 
       <Link to={`/equipment/${item.id}`} className="btn btn-green crop-btn">{t("mk.view")}</Link>

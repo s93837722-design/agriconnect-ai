@@ -1,47 +1,26 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, MapPin, Tractor } from "lucide-react";
+import { ArrowLeft, Tractor } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLang } from "../context/LanguageContext";
-import {
-  MAX_DAYS,
-  formatRange,
-  getBookingsForEquipment,
-  getEquipmentItem,
-  requestBooking,
-  respondBooking,
-  todayString,
-} from "../services/equipmentService";
-import { typeLabel } from "../data/equipmentOptions";
+import { checkCode, getEquipmentItem, placeOrder } from "../services/equipmentService";
 import { formatINR } from "../utils/format";
-
-const STATUS_CLASS = { pending: "outbid", accepted: "won", declined: "lost" };
 
 export default function EquipmentDetail() {
   const { id } = useParams();
   const { t } = useLang();
   const { user } = useAuth();
 
-  const [item, setItem] = useState(() => getEquipmentItem(id));
-  const [bookings, setBookings] = useState(() => getBookingsForEquipment(id));
-  const [startDate, setStartDate] = useState("");
-  const [days, setDays] = useState("1");
+  const [item, setItem] = useState(undefined);
+  const [quantity, setQuantity] = useState("1");
+  const [code, setCode] = useState("");
+  const [percent, setPercent] = useState(0);
   const [message, setMessage] = useState(null); // { type: "ok" | "error", text }
 
-  const reload = () => {
-    setItem(getEquipmentItem(id));
-    setBookings(getBookingsForEquipment(id));
-  };
+  const load = () => getEquipmentItem(id).then(setItem).catch(() => setItem(null));
+  useEffect(() => { load(); }, [id]);
 
-  useEffect(() => {
-    // "storage" fires when ANOTHER tab changes bookings, so tabs stay in sync.
-    const refresh = () => {
-      setItem(getEquipmentItem(id));
-      setBookings(getBookingsForEquipment(id));
-    };
-    window.addEventListener("storage", refresh);
-    return () => window.removeEventListener("storage", refresh);
-  }, [id]);
+  if (item === undefined) return null;
 
   if (!item) {
     return (
@@ -54,27 +33,32 @@ export default function EquipmentDetail() {
     );
   }
 
-  const isOwner = user && user.id === item.ownerId;
-  const total = item.pricePerDay * (Number(days) > 0 ? Number(days) : 0);
-  const accepted = bookings.filter((b) => b.status === "accepted");
+  const qty = Number(quantity) > 0 ? Number(quantity) : 0;
+  const unit = Math.round(item.finalPrice * (1 - percent / 100) * 100) / 100;
+  const total = Math.round(unit * qty * 100) / 100;
 
-  const submit = (e) => {
-    e.preventDefault();
-    const result = requestBooking(item.id, startDate, days, user);
-    if (result.ok) {
-      setStartDate("");
-      setDays("1");
-      setMessage({ type: "ok", text: t("eq.requested") });
-    } else {
-      setMessage({ type: "error", text: t(`eq.err.${result.error}`) });
+  const apply = async () => {
+    try {
+      setPercent(await checkCode(code.trim()));
+      setMessage({ type: "ok", text: "Discount code applied." });
+    } catch (err) {
+      setPercent(0);
+      setMessage({ type: "error", text: err.message });
     }
-    reload();
   };
 
-  const respond = (bookingId, accept) => {
-    const result = respondBooking(bookingId, user.id, accept);
-    setMessage(result.ok ? null : { type: "error", text: t(`eq.err.${result.error}`) });
-    reload();
+  const submit = async (e) => {
+    e.preventDefault();
+    const result = await placeOrder(item.id, quantity, percent > 0 ? code : "");
+    if (result.ok) {
+      setQuantity("1");
+      setCode("");
+      setPercent(0);
+      setMessage({ type: "ok", text: "Order placed. You pay on delivery." });
+      await load();
+    } else {
+      setMessage({ type: "error", text: result.message });
+    }
   };
 
   return (
@@ -86,15 +70,21 @@ export default function EquipmentDetail() {
           <div className="detail-head">
             <div className="crop-icon big"><Tractor size={32} /></div>
             <div>
-              <h1>{typeLabel(t, item.type)}</h1>
-              {item.model && <span className="crop-variety">{item.model}</span>}
+              <h1>{item.name}</h1>
+              <span className="crop-variety">{item.category}</span>
             </div>
           </div>
 
           <div className="detail-grid">
-            <div><span>{t("eq.price")}</span><strong>{formatINR(item.pricePerDay)} {t("eq.perDay")}</strong></div>
-            <div><span>{t("eq.owner")}</span><strong>{item.ownerName}</strong></div>
-            <div><span>{t("mk.location")}</span><strong><MapPin size={14} /> {item.location}</strong></div>
+            <div>
+              <span>Price</span>
+              <strong>
+                {formatINR(item.finalPrice)}{" "}
+                {item.discountPercent > 0 && <small><s>{formatINR(item.price)}</s> -{item.discountPercent}%</small>}
+              </strong>
+            </div>
+            <div><span>Stock</span><strong>{item.stock}</strong></div>
+            {item.sponsor && <div><span>Sponsor</span><strong>{item.sponsor}</strong></div>}
           </div>
 
           {item.description && (
@@ -110,85 +100,42 @@ export default function EquipmentDetail() {
             <div className="bid-note">
               {t("eq.loginToBook")} <Link to="/auth" className="back-link inline">{t("bd.login")}</Link>
             </div>
-          ) : isOwner ? (
-            <div className="bid-note">{t("eq.ownNote")}</div>
           ) : (
             <form className="book-form" onSubmit={submit} noValidate>
-              <h3>{t("eq.book")}</h3>
+              <h3>Order</h3>
               <div className="book-grid">
                 <div>
-                  <label htmlFor="b-start">{t("eq.startDate")}</label>
+                  <label htmlFor="o-qty">Quantity</label>
                   <input
-                    id="b-start"
-                    type="date"
-                    min={todayString()}
-                    value={startDate}
-                    onChange={(e) => { setStartDate(e.target.value); setMessage(null); }}
+                    id="o-qty"
+                    type="number"
+                    min="1"
+                    max={item.stock}
+                    value={quantity}
+                    onChange={(e) => { setQuantity(e.target.value); setMessage(null); }}
                   />
                 </div>
                 <div>
-                  <label htmlFor="b-days">{t("eq.days")}</label>
+                  <label htmlFor="o-code">Discount code (optional)</label>
                   <input
-                    id="b-days"
-                    type="number"
-                    min="1"
-                    max={MAX_DAYS}
-                    value={days}
-                    onChange={(e) => { setDays(e.target.value); setMessage(null); }}
+                    id="o-code"
+                    value={code}
+                    onChange={(e) => { setCode(e.target.value); setPercent(0); setMessage(null); }}
                   />
                 </div>
               </div>
-              <p className="book-total">{t("eq.total")}: <strong>{formatINR(total)}</strong></p>
-              <button className="btn btn-primary">{t("eq.request")}</button>
+              {code.trim() && percent === 0 && (
+                <button type="button" className="btn btn-outline-dark" onClick={apply}>Apply code</button>
+              )}
+              <p className="book-total">
+                {t("eq.total")}: <strong>{formatINR(total)}</strong>
+                {percent > 0 && <small> (code -{percent}%)</small>}
+              </p>
+              <button className="btn btn-primary" disabled={item.stock < 1}>Place order</button>
               {message && (
                 <div className={message.type === "ok" ? "form-success" : "field-error"}>{message.text}</div>
               )}
             </form>
-          )}
-
-          {isOwner ? (
-            <>
-              <h3 className="bid-list-title">{t("eq.requests")}</h3>
-              {message && message.type === "error" && <div className="field-error">{message.text}</div>}
-              {bookings.length === 0 ? (
-                <p className="detail-desc">{t("eq.noRequests")}</p>
-              ) : (
-                <div className="bid-list">
-                  {bookings.map((b) => (
-                    <div className="bid-line" key={b.id}>
-                      <div>
-                        <strong>{formatRange(b)} · {b.days} {t("eq.daysUnit")} · {formatINR(b.total)}</strong>
-                        <span>{t("eq.renter")}: {b.renterName}</span>
-                      </div>
-                      {b.status === "pending" ? (
-                        <div className="book-actions">
-                          <button className="btn btn-green bid-accept" onClick={() => respond(b.id, true)}>{t("eq.accept")}</button>
-                          <button className="btn btn-outline-dark bid-accept" onClick={() => respond(b.id, false)}>{t("eq.decline")}</button>
-                        </div>
-                      ) : (
-                        <span className={`bid-badge ${STATUS_CLASS[b.status]}`}>{t(`eq.st.${b.status}`)}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <h3 className="bid-list-title">{t("eq.bookedDates")}</h3>
-              {accepted.length === 0 ? (
-                <p className="detail-desc">{t("eq.noBooked")}</p>
-              ) : (
-                <div className="bid-list">
-                  {accepted.map((b) => (
-                    <div className="bid-line" key={b.id}>
-                      <strong>{formatRange(b)}</strong>
-                      <span className="bid-badge lost">{t("eq.st.accepted")}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
           )}
         </div>
       </div>
