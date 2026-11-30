@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { Sprout, Menu, X } from "lucide-react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Sprout, Menu, X, LogOut } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 const links = [
   { to: "/", label: "Home" },
@@ -14,6 +15,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const isHome = pathname === "/";
   const solid = !isHome || scrolled || open;
 
@@ -29,6 +32,11 @@ export default function Navbar() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
+
   return (
     <header className={`navbar ${solid ? "solid" : ""}`}>
       <div className="container navbar-inner">
@@ -43,7 +51,16 @@ export default function Navbar() {
               {l.label}
             </NavLink>
           ))}
-          <Link to="/auth" className="btn btn-primary nav-cta">Login / Signup</Link>
+          {user ? (
+            <>
+              <Link to="/dashboard" className="btn btn-primary nav-cta">Dashboard</Link>
+              <button className="nav-link nav-logout" onClick={handleLogout}>
+                <LogOut size={16} /> Logout
+              </button>
+            </>
+          ) : (
+            <Link to="/auth" className="btn btn-primary nav-cta">Login / Signup</Link>
+          )}
         </nav>
 
         <button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Toggle menu">
