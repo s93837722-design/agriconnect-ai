@@ -12,6 +12,7 @@ import Profile from "./pages/Profile";
 import Marketplace from "./pages/Marketplace";
 import CropDetail from "./pages/CropDetail";
 import MyCrops from "./pages/MyCrops";
+import MyBids from "./pages/MyBids";
 
 export default function App() {
   return (
@@ -30,7 +31,7 @@ export default function App() {
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardHome />} />
             <Route path="/my-crops" element={<MyCrops />} />
-            <Route path="/my-bids" element={<DashboardPlaceholder title="My Bids" phase="Phase 6" />} />
+            <Route path="/my-bids" element={<MyBids />} />
             <Route path="/wallet" element={<DashboardPlaceholder title="Wallet" phase="Phase 8" />} />
             <Route path="/rewards" element={<DashboardPlaceholder title="Rewards" phase="Phase 8" />} />
             <Route path="/notifications" element={<Notifications />} />

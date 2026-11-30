@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom";
-import { MapPin, Clock, Sprout } from "lucide-react";
+import { MapPin, Clock, Sprout, Gavel } from "lucide-react";
 import { useLang } from "../../context/LanguageContext";
+import { getHighestBid } from "../../services/bidService";
 import { formatINR, timeLeft } from "../../utils/format";
 
 export default function CropCard({ crop }) {
   const { t } = useLang();
   const name = t(`crop.${crop.crop}`) === `crop.${crop.crop}` ? crop.crop : t(`crop.${crop.crop}`);
   const left = timeLeft(crop.endsAt);
+  const top = getHighestBid(crop.id);
 
   return (
     <div className="card crop-card">
@@ -29,6 +31,10 @@ export default function CropCard({ crop }) {
         <li className={left.ended ? "ended" : ""}>
           <Clock size={14} />{" "}
           {left.ended ? t("mk.ended") : `${left.days}${t("mk.d")} ${left.hours}${t("mk.h")} ${t("mk.left")}`}
+        </li>
+        <li className="top-bid">
+          <Gavel size={14} />{" "}
+          {top ? `${t("bd.highest")}: ${formatINR(top.amount)}` : t("bd.noBids")}
         </li>
       </ul>
 

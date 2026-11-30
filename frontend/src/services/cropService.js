@@ -71,3 +71,14 @@ export function addCrop(values, farmer) {
 export function deleteCrop(id, farmerId) {
   write(read().filter((c) => !(c.id === id && c.farmerId === farmerId)));
 }
+
+// Called when a farmer accepts a bid. The crop leaves the marketplace.
+export function markSold(id, farmerId, bid) {
+  write(
+    read().map((c) =>
+      c.id === id && c.farmerId === farmerId
+        ? { ...c, status: "sold", soldTo: bid.buyerName, soldPrice: bid.amount }
+        : c
+    )
+  );
+}

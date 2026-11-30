@@ -1,13 +1,38 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, MapPin, Clock, Sprout } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { useLang } from "../context/LanguageContext";
 import { getCrop } from "../services/cropService";
+import { acceptBid, getBidsForCrop, getMinBid, placeBid } from "../services/bidService";
 import { formatINR, timeLeft } from "../utils/format";
 
 export default function CropDetail() {
   const { id } = useParams();
   const { t } = useLang();
-  const crop = getCrop(id);
+  const { user } = useAuth();
+
+  const [crop, setCrop] = useState(() => getCrop(id));
+  const [bids, setBids] = useState(() => getBidsForCrop(id));
+  const [, setTick] = useState(0);
+  const [amount, setAmount] = useState("");
+  const [message, setMessage] = useState(null); // { type: "ok" | "error", text }
+
+  useEffect(() => {
+    const refresh = () => {
+      setCrop(getCrop(id));
+      setBids(getBidsForCrop(id));
+    };
+    refresh();
+    // "storage" fires when ANOTHER tab changes bids or crops, so two tabs
+    // update each other live. The timer keeps "time left" fresh.
+    window.addEventListener("storage", refresh);
+    const timer = setInterval(() => setTick((n) => n + 1), 30000);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      clearInterval(timer);
+    };
+  }, [id]);
 
   if (!crop) {
     return (
@@ -23,6 +48,33 @@ export default function CropDetail() {
   const key = `crop.${crop.crop}`;
   const name = t(key) === key ? crop.crop : t(key);
   const left = timeLeft(crop.endsAt);
+  const sold = crop.status === "sold";
+  const top = bids[0] || null;
+  const minBid = getMinBid(crop);
+  const isOwner = user && user.role === "farmer" && user.id === crop.farmerId;
+
+  const submitBid = (e) => {
+    e.preventDefault();
+    const result = placeBid(crop.id, amount, user);
+    if (result.ok) {
+      setAmount("");
+      setMessage({ type: "ok", text: t("bd.placed") });
+    } else {
+      setMessage({ type: "error", text: t(`bd.err.${result.error}`) });
+    }
+    setCrop(getCrop(id));
+    setBids(getBidsForCrop(id));
+  };
+
+  const accept = (bidId) => {
+    if (!window.confirm(t("bd.acceptConfirm"))) return;
+    acceptBid(bidId, user.id);
+    setCrop(getCrop(id));
+    setBids(getBidsForCrop(id));
+  };
+
+  const fmtTime = (ms) =>
+    new Date(ms).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   return (
     <section className="market-page">
@@ -36,6 +88,7 @@ export default function CropDetail() {
               <h1>{name}</h1>
               {crop.variety && <span className="crop-variety">{crop.variety}</span>}
             </div>
+            {sold && <span className="bid-badge won sold-tag">{t("bd.sold")}</span>}
           </div>
 
           <div className="detail-grid">
@@ -58,8 +111,69 @@ export default function CropDetail() {
               <p className="detail-desc">{crop.description}</p>
             </>
           )}
+        </div>
 
-          <div className="bid-soon">{t("mk.bidSoon")}</div>
+        <div className="card detail-card bid-panel">
+          <div className="bid-highest">
+            <span>{t("bd.highest")}</span>
+            <strong>{top ? formatINR(top.amount) : "—"}</strong>
+            <small>{bids.length} {t("bd.bidsCount")}</small>
+          </div>
+
+          {sold ? (
+            <div className="sold-box">
+              {t("bd.sold")} · {t("bd.soldTo")} {crop.soldTo} · {formatINR(crop.soldPrice)} {t("mk.perQuintal")}
+            </div>
+          ) : !user ? (
+            <div className="bid-note">
+              {t("bd.loginToBid")} <Link to="/auth" className="back-link inline">{t("bd.login")}</Link>
+            </div>
+          ) : user.role === "buyer" ? (
+            <form className="bid-form" onSubmit={submitBid} noValidate>
+              <label htmlFor="bid-amount">{t("bd.yourBid")}</label>
+              <p className="bid-min">{t("bd.minBid")}: {formatINR(minBid)}</p>
+              <div className="bid-row-input">
+                <input
+                  id="bid-amount"
+                  type="number"
+                  min="0"
+                  value={amount}
+                  onChange={(e) => { setAmount(e.target.value); setMessage(null); }}
+                  placeholder={String(minBid)}
+                  disabled={left.ended}
+                />
+                <button className="btn btn-primary" disabled={left.ended}>{t("bd.place")}</button>
+              </div>
+              {message && (
+                <div className={message.type === "ok" ? "form-success" : "field-error"}>{message.text}</div>
+              )}
+              {left.ended && <div className="field-error">{t("bd.err.ended")}</div>}
+            </form>
+          ) : (
+            !isOwner && <div className="bid-note">{t("bd.farmerNote")}</div>
+          )}
+
+          <h3 className="bid-list-title">{t("bd.allBids")}</h3>
+          {bids.length === 0 ? (
+            <p className="detail-desc">{t("bd.noBids")}</p>
+          ) : (
+            <div className="bid-list">
+              {bids.map((b, i) => (
+                <div className={`bid-line ${i === 0 ? "top" : ""}`} key={b.id}>
+                  <div>
+                    <strong>{formatINR(b.amount)}</strong>
+                    <span>{b.buyerName} · {fmtTime(b.createdAt)}</span>
+                  </div>
+                  {isOwner && !sold && (
+                    <button className="btn btn-green bid-accept" onClick={() => accept(b.id)}>
+                      {t("bd.accept")}
+                    </button>
+                  )}
+                  {b.status === "accepted" && <span className="bid-badge won">{t("bd.won")}</span>}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>
